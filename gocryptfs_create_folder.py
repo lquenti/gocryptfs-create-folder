@@ -14,6 +14,7 @@ import getpass
 import hashlib
 import json
 import os
+import stat
 import struct
 import sys
 
@@ -391,6 +392,15 @@ def get_encrypted_output_path(eme, input_path, output_path):
     return os.path.join(os.path.dirname(output_path), ename)
 
 
+def copy_mode(src, dst, is_dir):
+    "Copy the Unix permission bits from src to dst"
+    mode = stat.S_IMODE(os.stat(src).st_mode)
+    if not is_dir:
+        # setuid/setgid/sticky carry no meaning on ciphertext files
+        mode &= 0o777
+    os.chmod(dst, mode)
+
+
 def encrypt_file(master_key, inputfile, outputfile, eme):
     """Encrypt a single file"""
     key = HKDF(master_key, salt=b"", key_len=32, hashmod=SHA256,
@@ -411,6 +421,9 @@ def encrypt_file(master_key, inputfile, outputfile, eme):
                     break
                 fpout.write(encrypt_gcm_block(key, n, fileid, buf))
                 n += 1
+
+        # After writing, so that read-only modes still work
+        copy_mode(inputfile, encrypted_output_path, is_dir=False)
 
 
 def create_encrypted_directory(eme, input_path, output_path):
@@ -446,6 +459,8 @@ def process_directory_recursively(inputdir, outputdir, master_key, eme):
 
         encrypted_dir_path = create_encrypted_directory(eme, ipath, opath)
         process_directory_recursively(ipath, encrypted_dir_path, master_key, eme)
+        # Only after the subtree is written, as the mode may be read-only
+        copy_mode(ipath, encrypted_dir_path, is_dir=True)
 
 
 def create_gocryptfs_folder(outputdir, inputdir, password):
