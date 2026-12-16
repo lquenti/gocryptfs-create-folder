@@ -448,16 +448,26 @@ def process_directory_recursively(inputdir, outputdir, master_key, eme):
         process_directory_recursively(ipath, encrypted_dir_path, master_key, eme)
 
 
-def main():
-    outputdir, inputdir = parse_cli_or_die()
-    password = get_user_password()
+def create_gocryptfs_folder(outputdir, inputdir, password):
+    """
+    Encrypt the plain folder `inputdir` into the (empty, existing) folder
+    `outputdir` using `password`.
 
+    This is the library entry point; it performs no sanity checks on the
+    paths and raises instead of exiting on error.
+    """
     master_key = create_gocryptfs_conf(outputdir, password)
     create_gocryptfs_diriv(outputdir)
     eme_key = get_emekey(master_key)
     eme = AES256_EME(eme_key)
 
     process_directory_recursively(inputdir, outputdir, master_key, eme)
+
+
+def main():
+    outputdir, inputdir = parse_cli_or_die()
+    password = get_user_password()
+    create_gocryptfs_folder(outputdir, inputdir, password)
 
 
 if __name__ == "__main__":

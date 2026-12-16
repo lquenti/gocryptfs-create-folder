@@ -11,8 +11,22 @@ pip install pycryptodome
 ## Usage
 
 ```
-python3 gocryptfs-create-folder.py OUTPUTDIR INPUTDIR
+python3 gocryptfs_create_folder.py OUTPUTDIR INPUTDIR
 ```
+
+`OUTPUTDIR` must already exist and be empty.
+
+## Use as a library
+
+I recommend to just copy `gocryptfs_create_folder.py` file in your own codebase.
+
+```python
+from gocryptfs_create_folder import create_gocryptfs_folder
+
+create_gocryptfs_folder("out/", "in/", "my password")
+```
+
+Note that it does no path validation on its own.
 
 ## Acknowledgement
 
